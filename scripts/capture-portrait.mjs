@@ -253,6 +253,38 @@ try {
   await enter('Sports');
   await page.getByRole('heading', { name: 'Match centre', exact: true }).waitFor();
   await portraitShot('portrait-sports');
+  await page.getByRole('button', { name: 'Teams', exact: true }).click();
+  await page.getByRole('heading', { name: 'Your teams & leagues', exact: true }).waitFor();
+  const teamList = page.getByRole('region', { name: 'followed teams and leagues' });
+  await teamList.getByText('Manchester United', { exact: true }).waitFor();
+  const thumb = page.getByRole('scrollbar', { name: 'Scroll followed teams and leagues' });
+  await thumb.waitFor({ timeout: 10000 });
+  const scrollbar = await thumb.evaluate(element => ({
+    width: element.getBoundingClientRect().width,
+    nativeScrollbar: getComputedStyle(element.closest('[data-sports-scroll-area]')?.querySelector('[role="region"]')).scrollbarWidth,
+  }));
+  if (scrollbar.width < 16 || scrollbar.nativeScrollbar !== 'none') {
+    throw new Error('Teams must show a touch-friendly custom scrollbar rather than the OS scrollbar: ' + JSON.stringify(scrollbar));
+  }
+  await portraitShot('portrait-sports-teams');
+  await thumb.focus();
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop > 80);
+  await thumb.focus();
+  await page.keyboard.press('Home');
+  await page.waitForFunction(() => document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop < 1);
+  const bounds = await thumb.boundingBox();
+  if (!bounds) throw new Error('Custom sports scrollbar has no physical bounds');
+  const px = bounds.x + bounds.width / 2;
+  const py = bounds.y + bounds.height / 2;
+  await page.mouse.move(px, py);
+  await page.mouse.down();
+  // Pi Frame is rotated left: the logical downward drag moves to the right
+  // in the unchanged landscape OS pointer coordinate system.
+  await page.mouse.move(px + 120, py, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop > 60);
+  await portraitShot('portrait-sports-teams-scrolled');
   await backHome();
 
   await enter('Settings');
