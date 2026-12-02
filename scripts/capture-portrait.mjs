@@ -40,6 +40,29 @@ await page.route('**/api/calendar?range=all', route => route.fulfill({ json: eve
 await page.route('**/api/personal-calendar?*', route => route.fulfill({ json: [] }));
 await page.route('**/api/weather*', route => route.fulfill({ json: weather }));
 await page.route('**/api/sports', route => route.fulfill({ json: [] }));
+
+const sportsTestNames = [
+  'Manchester United', 'Northern Ireland', 'Rangers', 'Austin FC',
+  'Linfield', 'Celtic', 'Ulster', 'Ireland', 'Leinster', 'Connacht',
+  'New York Giants', 'New England Patriots', 'Dallas Cowboys', 'Green Bay Packers',
+];
+const sportsTestTeams = sportsTestNames.map((name, index) => {
+  const sport = index < 6 ? 'soccer' : index < 10 ? 'rugby' : 'football';
+  const leagueId = sport === 'soccer' ? 'eng.1' : sport === 'rugby' ? '270557' : 'nfl';
+  return { id: 'fixture-' + index, name, sport, leagueId };
+});
+const sportsTestLeagues = [
+  { sport: 'soccer', id: 'eng.1', name: 'Premier League' },
+  { sport: 'rugby', id: '270557', name: 'United Rugby Championship' },
+  { sport: 'football', id: 'nfl', name: 'NFL' },
+];
+await page.route('**/api/sports/config', route => route.fulfill({
+  json: {
+    config: { teams: sportsTestTeams, leagues: sportsTestLeagues, daysBack: 3, daysAhead: 7 },
+    leaguePresets: sportsTestLeagues,
+  },
+}));
+
 await mkdir('portrait-screenshots', { recursive: true });
 
 async function assertScreensaverNowAndLater() {
