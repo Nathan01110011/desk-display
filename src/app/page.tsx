@@ -488,7 +488,7 @@ export default function Dashboard() {
                   <h1 className={`${isPortrait ? 'text-[clamp(6rem,12vw,10rem)]' : clocks.length > 0 ? 'text-[clamp(11rem,20vw,24rem)]' : 'text-[clamp(12rem,23vw,28rem)]'} mt-8 font-black tracking-tighter leading-none tabular-nums text-white`}>
                     {time}
                   </h1>
-                  <ScreensaverNowPlaying spotify={spotify} className={isPortrait || clocks.length === 0 ? 'mx-auto mt-8' : 'mt-8'} />
+                  <ScreensaverNowPlaying spotify={spotify} prominent={isPortrait} className={isPortrait || clocks.length === 0 ? 'mx-auto mt-8' : 'mt-8'} />
                 </div>
                 {clocks.length > 0 && (
                   <div className={isPortrait ? 'flex flex-wrap items-center justify-center gap-5' : 'flex flex-col items-end gap-[clamp(1.25rem,3vh,2.5rem)]'}>
@@ -508,6 +508,7 @@ export default function Dashboard() {
                 meetings={screensaverMeetings}
                 now={rawTime}
                 light={screensaverType === 'analog' && analogClockTheme === 'station'}
+                portrait={isPortrait}
               />
             )}
           </motion.div>
