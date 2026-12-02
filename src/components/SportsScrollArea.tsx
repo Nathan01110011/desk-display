@@ -132,7 +132,7 @@ export function SportsScrollArea({ children, className = '', label }: SportsScro
           <button
             type="button"
             role="scrollbar"
-            aria-label={\`Scroll \${label}\`}
+            aria-label={`Scroll ${label}`}
             aria-controls={id}
             aria-orientation="vertical"
             aria-valuemin={0}
