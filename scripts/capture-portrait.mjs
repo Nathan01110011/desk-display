@@ -302,7 +302,11 @@ try {
       songFont: Number.parseFloat(getComputedStyle(root.querySelector('[data-screensaver-song-title]')).fontSize),
       meetingFontSizes: [...root.querySelectorAll('[data-screensaver-meeting-title]')].map(node => Number.parseFloat(getComputedStyle(node).fontSize)),
       meetingTimeSizes: [...root.querySelectorAll('[data-screensaver-meeting-time]')].map(node => Number.parseFloat(getComputedStyle(node).fontSize)),
-      meetingRows: [...root.querySelectorAll('[data-meeting-state]')].map(node => node.getBoundingClientRect()),
+      meetingRowsFit: Boolean(meetingBox) && [...root.querySelectorAll('[data-meeting-state]')].every(node => {
+        const rect = node.getBoundingClientRect();
+        return rect.left >= meetingBox.left - 2 && rect.right <= meetingBox.right + 2 &&
+          rect.top >= meetingBox.top - 2 && rect.bottom <= meetingBox.bottom + 2;
+      }),
     };
   });
   if (!ambient.fillsScreen || ambient.layout !== 'portrait' ||
@@ -311,7 +315,7 @@ try {
       !ambient.hasMeeting || ambient.musicSize < 600 || ambient.songFont < 30 ||
       ambient.meetingFontSizes.length !== 2 || ambient.meetingFontSizes.some(size => size < 24) ||
       ambient.meetingTimeSizes.some(size => size < 18) ||
-      ambient.meetingRows.some(row => row.top < ambient.meetingRows[0].top - 1 || row.bottom > 1280 + 1) ||
+      !ambient.meetingRowsFit ||
       (ambient.musicOverlap ?? 0) > 1 || (ambient.clockOverlap ?? 0) > 1) {
     throw new Error('Portrait ambient screensaver fails full-bleed or overlay layout: ' + JSON.stringify(ambient));
   }
