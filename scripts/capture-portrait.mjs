@@ -273,6 +273,10 @@ try {
   await thumb.focus();
   await page.keyboard.press('Home');
   await page.waitForFunction(() => document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop < 1);
+  await thumb.evaluate(element => {
+    element.addEventListener('pointerdown', event => { element.dataset.dragDown = [event.clientX, event.clientY, event.pointerId].join(','); });
+    element.addEventListener('pointermove', event => { element.dataset.dragMove = [event.clientX, event.clientY, event.pointerId].join(','); });
+  });
   const bounds = await thumb.boundingBox();
   if (!bounds) throw new Error('Custom sports scrollbar has no physical bounds');
   const px = bounds.x + bounds.width / 2;
@@ -283,7 +287,16 @@ try {
   // in the unchanged landscape OS pointer coordinate system.
   await page.mouse.move(px + 120, py, { steps: 8 });
   await page.mouse.up();
-  await page.waitForFunction(() => document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop > 60);
+  const dragResult = await thumb.evaluate(element => ({
+    down: element.dataset.dragDown,
+    move: element.dataset.dragMove,
+    scrollTop: document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop,
+    orientation: element.closest('main')?.getAttribute('data-display-orientation'),
+    geometry: element.getBoundingClientRect().toJSON(),
+  }));
+  if (!dragResult.scrollTop || dragResult.scrollTop < 60) {
+    throw new Error('Rotated scrollbar drag did not scroll: ' + JSON.stringify(dragResult));
+  }
   await portraitShot('portrait-sports-teams-scrolled');
   await backHome();
 
