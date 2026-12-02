@@ -97,7 +97,7 @@ export function AnalogClockScreensaver({ now, clocks, theme, showWorldClocks, sp
             <div className="mt-1 text-[clamp(17px,2.3vw,36px)] font-medium leading-snug">{live.toLocaleDateString([], { month: 'long' })}</div>
             <div className="text-[clamp(13px,1.4vw,22px)] font-medium opacity-45">{live.getFullYear()}</div>
           </div>
-          <ScreensaverNowPlaying spotify={spotify} light={isLight} className={portrait ? 'mx-auto mt-3 max-w-[420px]' : 'mt-[clamp(16px,4vh,48px)]'} />
+          <ScreensaverNowPlaying spotify={spotify} light={isLight} prominent={portrait} className={portrait ? 'mx-auto mt-4 w-full' : 'mt-[clamp(16px,4vh,48px)]'} />
          </aside>
 
         <svg viewBox="0 0 600 600" role="img" aria-label={'Analog clock at ' + live.toLocaleTimeString()} className={portrait ? "mx-auto h-auto max-h-full w-[min(86%,75vh)] overflow-visible drop-shadow-[0_20px_50px_rgba(0,0,0,0.4)]" : "mx-auto h-auto max-h-[88vh] w-full max-w-[min(88vh,850px)] overflow-visible drop-shadow-[0_20px_50px_rgba(0,0,0,0.4)]"}>
