@@ -21,6 +21,7 @@ import {
 } from "@/types";
 import { OnScreenKeyboard } from "./OnScreenKeyboard";
 import BackButton from "./BackButton";
+import { SportsScrollArea } from "./SportsScrollArea";
 
 interface SportsViewProps {
   matches: SportMatch[];
@@ -432,7 +433,7 @@ export function SportsView({
                   Tap a match to focus
                 </span>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 space-y-2">
+              <SportsScrollArea label="fixtures and results" className="space-y-2 p-3 pr-8">
                 {visibleMatches.map((match) => (
                   <button
                     key={match.id}
@@ -477,7 +478,7 @@ export function SportsView({
                     {loading ? "Refreshing fixtures…" : "No fixtures to show."}
                   </p>
                 )}
-              </div>
+              </SportsScrollArea>
             </section>
           </div>
         </>
@@ -507,7 +508,7 @@ export function SportsView({
                   : `${config?.teams.length ?? 0} team subscriptions`}
               </span>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-5">
+            <SportsScrollArea label="followed teams and leagues" className="space-y-5 p-4 pr-8">
               {!config ? (
                 <p className="p-6 text-white/75">
                   {error
@@ -618,7 +619,7 @@ export function SportsView({
                   </div>
                 </>
               )}
-            </div>
+            </SportsScrollArea>
           </section>
           <div className="flex min-h-0 flex-col gap-4">
             <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/70 p-4">
@@ -669,10 +670,9 @@ export function SportsView({
                   )}
                 </button>
               </div>
-              <div
-                aria-live="polite"
-                className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-2"
-              >
+              <div className="mt-3 flex min-h-0 flex-1 flex-col">
+                <SportsScrollArea label="team search results" className="pr-6">
+                  <div aria-live="polite" className="space-y-2">
                 {searching ? (
                   <p className="p-4 text-sm text-white/75">Searching…</p>
                 ) : !query.trim() ? (
@@ -718,6 +718,8 @@ export function SportsView({
                     );
                   })
                 )}
+                  </div>
+                </SportsScrollArea>
               </div>
             </section>
             <section className="shrink-0 rounded-3xl border border-white/10 bg-neutral-900/70 p-4">

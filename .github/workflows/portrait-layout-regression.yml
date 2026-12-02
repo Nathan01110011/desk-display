@@ -20,6 +20,8 @@ jobs:
           node-version: '22'
       - run: npm install --global pnpm@12.18.0
       - run: pnpm install --frozen-lockfile
+      - name: Verify followed-team identity (Manchester derby regression)
+        run: node --experimental-strip-types scripts/test-sports-team-identity.mjs
       - name: Build production app with lint and typechecking
         run: pnpm build
       - name: Seed safe test settings and install Chromium

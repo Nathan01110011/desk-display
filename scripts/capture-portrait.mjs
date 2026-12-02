@@ -40,6 +40,29 @@ await page.route('**/api/calendar?range=all', route => route.fulfill({ json: eve
 await page.route('**/api/personal-calendar?*', route => route.fulfill({ json: [] }));
 await page.route('**/api/weather*', route => route.fulfill({ json: weather }));
 await page.route('**/api/sports', route => route.fulfill({ json: [] }));
+
+const sportsTestNames = [
+  'Manchester United', 'Northern Ireland', 'Rangers', 'Austin FC',
+  'Linfield', 'Celtic', 'Ulster', 'Ireland', 'Leinster', 'Connacht',
+  'New York Giants', 'New England Patriots', 'Dallas Cowboys', 'Green Bay Packers',
+];
+const sportsTestTeams = sportsTestNames.map((name, index) => {
+  const sport = index < 6 ? 'soccer' : index < 10 ? 'rugby' : 'football';
+  const leagueId = sport === 'soccer' ? 'eng.1' : sport === 'rugby' ? '270557' : 'nfl';
+  return { id: 'fixture-' + index, name, sport, leagueId };
+});
+const sportsTestLeagues = [
+  { sport: 'soccer', id: 'eng.1', name: 'Premier League' },
+  { sport: 'rugby', id: '270557', name: 'United Rugby Championship' },
+  { sport: 'football', id: 'nfl', name: 'NFL' },
+];
+await page.route('**/api/sports/config', route => route.fulfill({
+  json: {
+    config: { teams: sportsTestTeams, leagues: sportsTestLeagues, daysBack: 3, daysAhead: 7 },
+    leaguePresets: sportsTestLeagues,
+  },
+}));
+
 await mkdir('portrait-screenshots', { recursive: true });
 
 async function assertScreensaverNowAndLater() {
@@ -230,6 +253,51 @@ try {
   await enter('Sports');
   await page.getByRole('heading', { name: 'Match centre', exact: true }).waitFor();
   await portraitShot('portrait-sports');
+  await page.getByRole('button', { name: 'Teams', exact: true }).click();
+  await page.getByRole('heading', { name: 'Your teams & leagues', exact: true }).waitFor();
+  const teamList = page.getByRole('region', { name: 'followed teams and leagues' });
+  await teamList.getByText('Manchester United', { exact: true }).waitFor();
+  const thumb = page.getByRole('scrollbar', { name: 'Scroll followed teams and leagues' });
+  await thumb.waitFor({ timeout: 10000 });
+  const scrollbar = await thumb.evaluate(element => ({
+    width: element.getBoundingClientRect().width,
+    nativeScrollbar: getComputedStyle(element.closest('[data-sports-scroll-area]')?.querySelector('section[aria-label="followed teams and leagues"]')).scrollbarWidth,
+  }));
+  if (scrollbar.width < 16 || scrollbar.nativeScrollbar !== 'none') {
+    throw new Error('Teams must show a touch-friendly custom scrollbar rather than the OS scrollbar: ' + JSON.stringify(scrollbar));
+  }
+  await portraitShot('portrait-sports-teams');
+  await thumb.focus();
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop > 80);
+  await thumb.focus();
+  await page.keyboard.press('Home');
+  await page.waitForFunction(() => document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop < 1);
+  await thumb.evaluate(element => {
+    element.addEventListener('pointerdown', event => { element.dataset.dragDown = [event.clientX, event.clientY, event.pointerId].join(','); });
+    element.addEventListener('pointermove', event => { element.dataset.dragMove = [event.clientX, event.clientY, event.pointerId].join(','); });
+  });
+  const bounds = await thumb.boundingBox();
+  if (!bounds) throw new Error('Custom sports scrollbar has no physical bounds');
+  const px = bounds.x + bounds.width / 2;
+  const py = bounds.y + bounds.height / 2;
+  await page.mouse.move(px, py);
+  await page.mouse.down();
+  // Pi Frame is rotated left: the logical downward drag moves to the right
+  // in the unchanged landscape OS pointer coordinate system.
+  await page.mouse.move(px + 120, py, { steps: 8 });
+  await page.mouse.up();
+  const dragResult = await thumb.evaluate(element => ({
+    down: element.dataset.dragDown,
+    move: element.dataset.dragMove,
+    scrollTop: document.querySelector('[aria-label="followed teams and leagues"]')?.scrollTop,
+    orientation: element.closest('main')?.getAttribute('data-display-orientation'),
+    geometry: element.getBoundingClientRect().toJSON(),
+  }));
+  if (!dragResult.scrollTop || dragResult.scrollTop < 60) {
+    throw new Error('Rotated scrollbar drag did not scroll: ' + JSON.stringify(dragResult));
+  }
+  await portraitShot('portrait-sports-teams-scrolled');
   await backHome();
 
   await enter('Settings');
