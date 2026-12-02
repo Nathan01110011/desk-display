@@ -261,7 +261,7 @@ try {
   await thumb.waitFor({ timeout: 10000 });
   const scrollbar = await thumb.evaluate(element => ({
     width: element.getBoundingClientRect().width,
-    nativeScrollbar: getComputedStyle(element.closest('[data-sports-scroll-area]')?.querySelector('[role="region"]')).scrollbarWidth,
+    nativeScrollbar: getComputedStyle(element.closest('[data-sports-scroll-area]')?.querySelector('section[aria-label="followed teams and leagues"]')).scrollbarWidth,
   }));
   if (scrollbar.width < 16 || scrollbar.nativeScrollbar !== 'none') {
     throw new Error('Teams must show a touch-friendly custom scrollbar rather than the OS scrollbar: ' + JSON.stringify(scrollbar));
