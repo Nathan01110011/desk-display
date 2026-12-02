@@ -116,16 +116,14 @@ export function SportsScrollArea({ children, className = '', label }: SportsScro
 
   return (
     <div data-sports-scroll-area className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-      <div
+      <section
         id={id}
         ref={scrollRef}
-        role="region"
         aria-label={label}
-        tabIndex={0}
         className="scrollbar-hide h-full min-h-0 w-full overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
       >
         <div ref={contentRef} className={className}>{children}</div>
-      </div>
+      </section>
       {scrollable && (
         <>
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-4 right-2 w-[6px] rounded-full bg-white/10" />
