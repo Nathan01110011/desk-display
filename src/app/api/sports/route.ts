@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import * as fs from 'fs';
 import * as path from 'path';
 import { normalizeSportsConfig } from '@/lib/sportsConfig';
+import { matchesTrackedTeam } from '@/lib/sportsTeamIdentity';
 import { SportMatch, SportsConfig, SportTeamConfig } from '@/types';
 
 const SETTINGS_PATH = path.join(process.cwd(), '.dashboard-settings.json');
@@ -48,36 +49,6 @@ function getScore(competitor: EspnCompetitor) {
   return '0';
 }
 
-function compact(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function teamMatches(
-  competitor: EspnCompetitor,
-  league: SportsConfig['leagues'][number],
-  targets: SportTeamConfig[]
-) {
-  const team = competitor.team;
-  const values = [
-    team.id,
-    team.uid,
-    team.displayName,
-    team.name,
-    team.shortDisplayName,
-    team.abbreviation,
-    team.location,
-  ].filter((value): value is string => Boolean(value));
-
-  return targets.some(target => {
-    if (target.sport && target.sport !== league.sport) return false;
-    if (target.leagueId && target.leagueId !== league.id) return false;
-
-    if (target.id && values.includes(target.id)) return true;
-    const targetNames = [target.name, target.shortName, ...(target.aliases || [])].filter((value): value is string => Boolean(value));
-    return targetNames.some(name => values.some(value => compact(value).includes(compact(name))));
-  });
-}
-
 async function fetchLeagueScoreboard(
   league: SportsConfig['leagues'][number],
   date: string,
@@ -100,7 +71,7 @@ async function fetchLeagueScoreboard(
       const away = competition?.competitors?.find(competitor => competitor.homeAway === 'away');
 
       if (!competition || !home || !away) return;
-      if (!teamMatches(home, league, teams) && !teamMatches(away, league, teams)) return;
+      if (!matchesTrackedTeam(home.team, league, teams) && !matchesTrackedTeam(away.team, league, teams)) return;
 
       matches.push({
         id: `${league.sport}:${league.id}:${event.id}`,
