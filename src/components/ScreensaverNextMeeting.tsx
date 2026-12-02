@@ -50,62 +50,89 @@ function countdownTo(start: string, now: Date): string {
     : 'in ' + Math.floor(minutes / 60) + 'h' + (minutes % 60 ? ' ' + minutes % 60 + 'm' : '');
 }
 
+// Consistent large-type meeting cards for the clock and ambient screensavers.
+// We cannot rely on Tailwind's lg: breakpoint here: portrait mode rotates an
+// underlying landscape Chromium viewport, so media queries see the wrong axes.
 export function ScreensaverMeetingReminders({
   meetings,
   now,
   light = false,
+  portrait = false,
+  floating = false,
 }: {
   meetings: ScreensaverMeetings;
   now: Date;
   light?: boolean;
+  portrait?: boolean;
+  floating?: boolean;
 }) {
   const { now: active, later } = meetings;
   if (!active && !later) return null;
 
-  const soon = later && new Date(later.start).getTime() - now.getTime() <= 15 * 60000;
+  const soon = Boolean(later && new Date(later.start).getTime() - now.getTime() <= 15 * 60000);
+  const events = [
+    ...(active ? [{ event: active, state: 'now' as const }] : []),
+    ...(later ? [{ event: later, state: 'later' as const }] : []),
+  ];
 
   return (
     <div
       data-screensaver-meeting-reminders
-      className={(light
-        ? 'border-[#b5b2a8] bg-[#ddd9ce] text-[#252723]'
-        : 'border-white/10 bg-[#0b0e0d] text-[#f0eadc]') +
-        ' relative z-20 w-full shrink-0 border-t px-4 py-3'}
+      data-ambient-meetings={floating ? 'true' : undefined}
+      data-meeting-layout={portrait ? 'portrait' : 'landscape'}
+      className={floating
+        ? 'relative z-20 w-full shrink-0'
+        : (light ? 'border-[#b5b2a8] bg-[#ddd9ce] text-[#252723]' : 'border-white/10 bg-[#0b0e0d] text-[#f0eadc]') +
+          ' relative z-20 w-full shrink-0 border-t px-6 py-4'}
     >
-      <div className={'mx-auto grid w-full items-center gap-x-8 gap-y-2 ' +
-        (active && later ? 'max-w-[75rem] grid-cols-1 lg:grid-cols-2' : 'max-w-[44rem] grid-cols-1')}>
-        {active && (
-          <div data-meeting-state="now" className="flex h-12 min-w-0 items-center justify-center gap-2.5">
-            <CalendarClock aria-hidden="true" size={20} className="shrink-0 opacity-70" />
-            <span className={(light
-              ? 'bg-[#2e6556]/15 text-[#245746]'
-              : 'bg-[#72d6ae]/15 text-[#9be5c3]') +
-              ' shrink-0 rounded-md px-2.5 py-1.5 text-xs font-black tracking-widest'}>NOW</span>
-            <span className="min-w-0 truncate text-lg font-semibold" title={active.summary}>{active.summary}</span>
-            <time dateTime={active.end} className="shrink-0 text-sm font-semibold tabular-nums opacity-75">
-              until {formatClockTime(active.end)}
-            </time>
-          </div>
-        )}
-        {later && (
-          <div data-meeting-state="later" className="flex h-12 min-w-0 items-center justify-center gap-2.5">
-            {!active && <CalendarClock aria-hidden="true" size={20} className="shrink-0 opacity-70" />}
-            <span className={(soon
-              ? light ? 'bg-[#ae4536]/10 text-[#972f23]' : 'bg-[#c9874a]/15 text-[#f0b67f]'
-              : light ? 'bg-black/5 text-[#52534e]' : 'bg-white/10 text-white/75') +
-              ' shrink-0 rounded-md px-2.5 py-1.5 text-xs font-black tracking-widest'}>LATER</span>
-            <span className="min-w-0 truncate text-lg font-semibold" title={later.summary}>{later.summary}</span>
-            <time dateTime={later.start} className="shrink-0 text-sm font-semibold tabular-nums opacity-75">
-              {formatClockTime(later.start)}
-            </time>
-            <span className={(soon
-              ? light ? 'text-[#972f23]' : 'text-[#f0b67f]'
-              : 'opacity-75') +
-              ' hidden shrink-0 text-sm font-semibold tabular-nums sm:inline'}>
-              {countdownTo(later.start, now)}
-            </span>
-          </div>
-        )}
+      <div className={'mx-auto grid w-full items-stretch gap-3 ' +
+        (portrait ? 'grid-cols-1' : events.length > 1 ? 'grid-cols-2' : 'grid-cols-1') +
+        (!portrait && events.length === 1 ? ' max-w-[760px]' : '')}
+      >
+        {events.map(({ event, state }) => {
+          const isNow = state === 'now';
+          const accentClass = isNow
+            ? light && !floating ? 'bg-[#2e6556]/15 text-[#245746]' : 'bg-[#72d6ae]/20 text-[#c4ffe1]'
+            : soon
+              ? light && !floating ? 'bg-[#ae4536]/15 text-[#972f23]' : 'bg-[#c9874a]/20 text-[#ffd5a1]'
+              : light && !floating ? 'bg-black/10 text-[#52534e]' : 'bg-white/15 text-white/85';
+
+          return (
+            <div
+              key={state}
+              data-meeting-state={state}
+              className={`min-w-0 ${floating
+                ? 'rounded-2xl border border-white/20 bg-black/80 px-5 py-4 shadow-xl'
+                : 'rounded-xl px-3 py-2'}`}
+            >
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <span className={'inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-[15px] font-black uppercase tracking-[0.1em] ' + accentClass}>
+                  <CalendarClock aria-hidden="true" size={19} />
+                  {isNow ? 'Now' : 'Later'}
+                </span>
+                <time
+                  data-screensaver-meeting-time
+                  dateTime={isNow ? event.end : event.start}
+                  className="shrink-0 text-[18px] font-bold tabular-nums opacity-90"
+                >
+                  {isNow ? 'Until ' : 'At '}{formatClockTime(isNow ? event.end : event.start)}
+                </time>
+              </div>
+              <p
+                data-screensaver-meeting-title
+                className="mt-2 line-clamp-2 min-w-0 break-words text-[24px] font-extrabold leading-[1.17] tracking-tight"
+                title={event.summary}
+              >
+                {event.summary}
+              </p>
+              {!isNow && soon && (
+                <p className={'mt-1 text-[16px] font-bold ' + (light && !floating ? 'text-[#972f23]' : 'text-[#ffd5a1]')}>
+                  Starting {countdownTo(event.start, now)}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
