@@ -4,12 +4,19 @@ import type { SpotifyNowPlaying } from '@/types';
 interface ScreensaverNowPlayingProps {
   spotify: SpotifyNowPlaying | null;
   light?: boolean;
+  prominent?: boolean;
   className?: string;
 }
 
-// Decorative, view-only music status for the clock screensavers. Nothing here
-// changes playback or intercepts the screensaver's tap-to-dismiss behaviour.
-export function ScreensaverNowPlaying({ spotify, light = false, className = '' }: ScreensaverNowPlayingProps) {
+// View-only Spotify information. Large portrait treatments are intentionally
+// independent of CSS media queries because Pi Frame rotates the UI in software
+// while the underlying Chromium viewport remains landscape.
+export function ScreensaverNowPlaying({
+  spotify,
+  light = false,
+  prominent = false,
+  className = '',
+}: ScreensaverNowPlayingProps) {
   if (!spotify?.isPlaying || !spotify.title) return null;
 
   const progress = spotify.durationMs > 0
@@ -19,23 +26,33 @@ export function ScreensaverNowPlaying({ spotify, light = false, className = '' }
   return (
     <div
       data-screensaver-now-playing
-      className={`pointer-events-none flex w-full max-w-[440px] min-w-0 items-center gap-3 overflow-hidden rounded-2xl border p-3 shadow-lg ${light
-        ? 'border-black/10 bg-white/55 text-[#252723]'
-        : 'border-white/15 bg-white/[0.07] text-white'} ${className}`}
+      data-music-size={prominent ? 'prominent' : 'standard'}
+      className={`pointer-events-none flex w-full min-w-0 items-center overflow-hidden rounded-2xl border shadow-xl
+        ${prominent ? 'max-w-[760px] gap-5 p-5' : 'max-w-[560px] gap-4 p-4'}
+        ${light ? 'border-black/20 bg-white/90 text-[#252723]' : 'border-white/25 bg-black/70 text-white'}
+        ${className}`}
     >
-      <div className="flex size-[clamp(52px,5vw,76px)] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black/10">
+      <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black/15 ${prominent ? 'size-[104px]' : 'size-[76px]'}`}>
         {spotify.albumImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={spotify.albumImageUrl} alt="" className="size-full object-cover" />
-        ) : <Music2 size={28} aria-hidden="true" className="opacity-65" />}
+        ) : <Music2 size={prominent ? 40 : 32} aria-hidden="true" className="opacity-75" />}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] opacity-60">Now playing</span>
-        <span className="truncate text-[clamp(14px,1.4vw,20px)] font-bold leading-tight" title={spotify.title}>{spotify.title}</span>
-        <span className="truncate text-[clamp(12px,1.1vw,16px)] leading-tight opacity-70" title={spotify.artist}>{spotify.artist}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className={`font-black uppercase tracking-[0.12em] opacity-75 ${prominent ? 'text-[14px]' : 'text-xs'}`}>Now playing</span>
+        <span
+          data-screensaver-song-title
+          className={`line-clamp-2 font-extrabold leading-[1.12] ${prominent ? 'text-[30px]' : 'text-[23px]'}`}
+          title={spotify.title}
+        >{spotify.title}</span>
+        <span
+          data-screensaver-song-artist
+          className={`truncate font-semibold leading-tight opacity-90 ${prominent ? 'text-[21px]' : 'text-[17px]'}`}
+          title={spotify.artist}
+        >{spotify.artist}</span>
         {spotify.durationMs > 0 && (
-          <div className={`mt-1 h-1 w-full overflow-hidden rounded-full ${light ? 'bg-black/15' : 'bg-white/20'}`}>
-            <div className={`h-full rounded-full ${light ? 'bg-[#454d44]' : 'bg-white/75'}`} style={{ width: `${progress}%` }} />
+          <div className={`mt-2 w-full overflow-hidden rounded-full ${prominent ? 'h-2' : 'h-1.5'} ${light ? 'bg-black/20' : 'bg-white/25'}`}>
+            <div className={`h-full rounded-full ${light ? 'bg-[#454d44]' : 'bg-white/90'}`} style={{ width: `${progress}%` }} />
           </div>
         )}
       </div>
