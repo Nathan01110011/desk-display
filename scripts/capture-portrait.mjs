@@ -60,10 +60,14 @@ async function assertScreensaverNowAndLater() {
       bar: { top: outer.top, bottom: outer.bottom, left: outer.left, right: outer.right },
       items: inner.map(r => ({ top: r.top, bottom: r.bottom, left: r.left, right: r.right })),
       rowHeights: [...element.querySelectorAll('[data-meeting-state]')].map(el => el.offsetHeight),
-      titleSizes: [...element.querySelectorAll('[data-meeting-state] .truncate')].map(el => Number.parseFloat(getComputedStyle(el).fontSize)),
+      titleSizes: [...element.querySelectorAll('[data-screensaver-meeting-title]')].map(el => Number.parseFloat(getComputedStyle(el).fontSize)),
+      timeSizes: [...element.querySelectorAll('[data-screensaver-meeting-time]')].map(el => Number.parseFloat(getComputedStyle(el).fontSize)),
+      layout: element.getAttribute('data-meeting-layout'),
     };
   });
-  if (bounds.rowHeights.some(height => height < 48) || bounds.titleSizes.some(size => size < 18)) {
+  if (bounds.layout !== 'portrait' || bounds.rowHeights.some(height => height < 82) ||
+      bounds.titleSizes.length !== 2 || bounds.titleSizes.some(size => size < 24) ||
+      bounds.timeSizes.length !== 2 || bounds.timeSizes.some(size => size < 18)) {
     throw new Error('Screensaver meeting reminders are too small: ' + JSON.stringify(bounds));
   }
   if (bounds.items.some(r =>
@@ -88,6 +92,21 @@ async function assertClockMusic() {
       Math.max(0, Math.min(card.bottom, reminder.bottom) - Math.max(card.top, reminder.top));
   });
   if (overlap > 1) throw new Error('Clock music card overlaps meeting reminder: ' + overlap);
+  const legibility = await card.evaluate(element => {
+    const title = element.querySelector('[data-screensaver-song-title]');
+    const artist = element.querySelector('[data-screensaver-song-artist]');
+    return {
+      style: element.getAttribute('data-music-size'),
+      width: element.clientWidth,
+      titleSize: title ? Number.parseFloat(getComputedStyle(title).fontSize) : 0,
+      artistSize: artist ? Number.parseFloat(getComputedStyle(artist).fontSize) : 0,
+    };
+  });
+  if (legibility.style !== 'prominent' || legibility.width < 500 ||
+      legibility.titleSize < 30 || legibility.artistSize < 21) {
+    throw new Error('Portrait clock music is too small to read at a distance: ' + JSON.stringify(legibility));
+  }
+
 }
 
 async function portraitShot(name) {
@@ -279,12 +298,21 @@ try {
         !!root.textContent?.includes('Portrait layout calendar review'),
       musicOverlap: intersects(musicBox, meetingBox),
       clockOverlap: intersects(clockBox, musicBox),
+      musicSize: musicBox ? root.querySelector('[data-screensaver-now-playing]')?.clientWidth : 0,
+      songFont: Number.parseFloat(getComputedStyle(root.querySelector('[data-screensaver-song-title]')).fontSize),
+      meetingFontSizes: [...root.querySelectorAll('[data-screensaver-meeting-title]')].map(node => Number.parseFloat(getComputedStyle(node).fontSize)),
+      meetingTimeSizes: [...root.querySelectorAll('[data-screensaver-meeting-time]')].map(node => Number.parseFloat(getComputedStyle(node).fontSize)),
+      meetingRows: [...root.querySelectorAll('[data-meeting-state]')].map(node => node.getBoundingClientRect()),
     };
   });
   if (!ambient.fillsScreen || ambient.layout !== 'portrait' ||
       ambient.layoutWidth !== 800 || ambient.layoutHeight !== 1280 ||
       ambient.canvasWidth !== ambient.layoutWidth || ambient.canvasHeight !== ambient.layoutHeight ||
-      !ambient.hasMeeting || (ambient.musicOverlap ?? 0) > 1 || (ambient.clockOverlap ?? 0) > 1) {
+      !ambient.hasMeeting || ambient.musicSize < 600 || ambient.songFont < 30 ||
+      ambient.meetingFontSizes.length !== 2 || ambient.meetingFontSizes.some(size => size < 24) ||
+      ambient.meetingTimeSizes.some(size => size < 18) ||
+      ambient.meetingRows.some(row => row.top < ambient.meetingRows[0].top - 1 || row.bottom > 1280 + 1) ||
+      (ambient.musicOverlap ?? 0) > 1 || (ambient.clockOverlap ?? 0) > 1) {
     throw new Error('Portrait ambient screensaver fails full-bleed or overlay layout: ' + JSON.stringify(ambient));
   }
   await portraitShot('portrait-lava');
