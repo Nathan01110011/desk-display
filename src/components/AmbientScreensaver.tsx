@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { CalendarClock } from 'lucide-react';
 import type { AmbientOverlayMode, AmbientPalette, AmbientScreensaverType, SpotifyNowPlaying } from '@/types';
-import type { ScreensaverMeetings } from './ScreensaverNextMeeting';
+import { ScreensaverMeetingReminders, type ScreensaverMeetings } from './ScreensaverNextMeeting';
 import { ScreensaverNowPlaying } from './ScreensaverNowPlaying';
 import { paintAmbient } from '@/lib/ambientEffects';
 
@@ -15,10 +14,6 @@ export interface AmbientScreensaverProps {
   spotify: SpotifyNowPlaying | null;
   meetings: ScreensaverMeetings;
   portrait?: boolean;
-}
-
-function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
 export function AmbientCanvas({ kind, palette, preview = false, paused = false }: { kind: AmbientScreensaverType; palette: AmbientPalette; preview?: boolean; paused?: boolean }) {
@@ -104,35 +99,20 @@ export function AmbientScreensaver({ kind, palette, overlay, now, spotify, meeti
       <AmbientCanvas kind={kind} palette={palette} />
       {overlay !== 'none' && (
         <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-[clamp(14px,2.8vw,42px)]">
-          <div className={'flex min-w-0 gap-4 ' + (portrait ? 'flex-col items-start' : 'flex-row items-start justify-between')}>
-            <div className="max-w-full rounded-2xl border border-white/10 bg-black/35 px-[clamp(16px,2vw,28px)] py-[clamp(10px,1.5vw,18px)] shadow-[0_10px_35px_rgba(0,0,0,0.2)]">
+          <div className={'flex w-full min-w-0 gap-5 ' + (portrait ? 'flex-col items-start' : 'flex-row items-start justify-between')}>
+            <div className="max-w-full rounded-2xl border border-white/15 bg-black/65 px-[clamp(16px,2vw,28px)] py-[clamp(12px,1.5vw,18px)] shadow-[0_10px_35px_rgba(0,0,0,0.3)]">
               <time className="block text-[clamp(38px,5vw,86px)] font-extralight leading-none tracking-[-0.065em] tabular-nums" dateTime={now.toISOString()}>{displayTime}</time>
-              {overlay === 'full' && <div className="mt-2 text-[clamp(13px,1.1vw,19px)] font-semibold tracking-wide text-white/75">{displayDate}</div>}
+              {overlay === 'full' && <div className="mt-2 text-[18px] font-bold tracking-wide text-white/90">{displayDate}</div>}
             </div>
-            {overlay === 'full' && <ScreensaverNowPlaying spotify={spotify} className={portrait ? 'max-w-full' : 'max-w-[min(31vw,440px)]'} />}
+            {overlay === 'full' && <ScreensaverNowPlaying spotify={spotify} prominent={portrait} className={portrait ? 'w-full' : 'max-w-[min(42vw,560px)]'} />}
           </div>
           {overlay === 'full' && hasMeetings && (
-            <div
-              data-ambient-meetings
-              className={'flex w-full min-w-0 flex-wrap gap-3 ' + (portrait ? 'flex-col' : 'justify-end')}
-            >
-              {meetings.now && (
-                <div className="flex min-w-0 max-w-full items-center gap-2.5 rounded-xl border border-[#9be5c3]/25 bg-black/50 px-4 py-3 shadow-lg">
-                  <CalendarClock size={18} aria-hidden="true" className="shrink-0 text-[#9be5c3]" />
-                  <span className="shrink-0 rounded bg-[#9be5c3]/20 px-2 py-1 text-[11px] font-black uppercase tracking-wider text-[#9be5c3]">Now</span>
-                  <span className="min-w-0 truncate text-sm font-semibold">{meetings.now.summary}</span>
-                  <span className="shrink-0 text-xs text-white/70">until {timeLabel(meetings.now.end)}</span>
-                </div>
-              )}
-              {meetings.later && (
-                <div className="flex min-w-0 max-w-full items-center gap-2.5 rounded-xl border border-white/15 bg-black/50 px-4 py-3 shadow-lg">
-                  <CalendarClock size={18} aria-hidden="true" className="shrink-0 text-white/70" />
-                  <span className="shrink-0 rounded bg-white/15 px-2 py-1 text-[11px] font-black uppercase tracking-wider text-white/85">Later</span>
-                  <span className="min-w-0 truncate text-sm font-semibold">{meetings.later.summary}</span>
-                  <span className="shrink-0 text-xs text-white/70">{timeLabel(meetings.later.start)}</span>
-                </div>
-              )}
-            </div>
+            <ScreensaverMeetingReminders
+              meetings={meetings}
+              now={now}
+              floating
+              portrait={portrait}
+            />
           )}
         </div>
       )}
