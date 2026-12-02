@@ -671,8 +671,8 @@ export function SportsView({
                 </button>
               </div>
               <div className="mt-3 flex min-h-0 flex-1 flex-col">
-                <SportsScrollArea label="team search results" className="space-y-2 pr-6" >
-                <div aria-live="polite">
+                <SportsScrollArea label="team search results" className="pr-6">
+                  <div aria-live="polite" className="space-y-2">
                 {searching ? (
                   <p className="p-4 text-sm text-white/75">Searching…</p>
                 ) : !query.trim() ? (
@@ -718,7 +718,7 @@ export function SportsView({
                     );
                   })
                 )}
-                </div>
+                  </div>
                 </SportsScrollArea>
               </div>
             </section>
