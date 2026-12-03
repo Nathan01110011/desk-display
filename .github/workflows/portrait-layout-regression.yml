@@ -22,6 +22,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Verify followed-team identity (Manchester derby regression)
         run: node --experimental-strip-types scripts/test-sports-team-identity.mjs
+      - name: Verify koi pond independent swimming and resize behavior
+        run: node --experimental-strip-types scripts/test-koi-simulation.mjs
       - name: Build production app with lint and typechecking
         run: pnpm build
       - name: Seed safe test settings and install Chromium
