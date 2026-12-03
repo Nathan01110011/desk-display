@@ -2,6 +2,7 @@
 // Canvas 2D only: no downloaded media, WebGL dependency, or network requests.
 import type { AmbientScreensaverType, AmbientPalette } from '@/types';
 import { AMBIENT_PRESETS } from './ambientPresets';
+import type { KoiAgent, KoiPondSimulation } from './koiSimulation';
 import { portraitAuroraX, scopePoint } from './ambientGeometry';
 
 export type AmbientScene = {
@@ -11,6 +12,7 @@ export type AmbientScene = {
   height: number;
   time: number;
   frame: number;
+  pond?: KoiPondSimulation;
 };
 
 const TAU = Math.PI * 2;
@@ -234,10 +236,11 @@ function aurora(ctx: CanvasRenderingContext2D, s: AmbientScene) {
   ctx.fillRect(0, h * 0.68, w, h * 0.32);
 }
 
-function koiFish(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, size: number, phase: number, variety: AmbientPalette, t: number) {
+function koiFish(ctx: CanvasRenderingContext2D, fish: KoiAgent, variety: AmbientPalette) {
+  const { x, y, heading, size, finPhase, marking, spots } = fish;
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(angle + Math.PI / 2);
+  ctx.rotate(heading + Math.PI / 2);
   ctx.scale(size, size);
   const coat = variety === 'ember'
     ? { edge: '#a9a99c', light: '#fff1db', mid: '#f7d9bd', dark: '#997c74', fin: '#ead3b6', tail: '#e7c4a1', patch: '#bd342a' }
@@ -249,7 +252,7 @@ function koiFish(ctx: CanvasRenderingContext2D, x: number, y: number, angle: num
   ctx.beginPath();
   ctx.ellipse(0.1, 0.16, 0.44, 0.92, 0, 0, TAU);
   ctx.fill();
-  const wag = Math.sin(t * 3.1 + phase) * 0.24;
+  const wag = Math.sin(finPhase) * 0.24;
   ctx.save();
   ctx.translate(0, 0.7);
   ctx.rotate(wag);
@@ -282,10 +285,10 @@ function koiFish(ctx: CanvasRenderingContext2D, x: number, y: number, angle: num
   ctx.quadraticCurveTo(0, 0.78, -0.18, 0.71);
   ctx.bezierCurveTo(-0.49, 0.26, -0.55, -0.8, 0, -0.88);
   ctx.fill();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < spots; i++) {
     ctx.fillStyle = variety === 'ultraviolet' && i % 2 === 1 ? '#171923' : coat.patch;
-    const yy = -0.46 + i * 0.43;
-    const xx = Math.sin(phase * 2 + i * 2.1) * 0.13;
+    const yy = -0.51 + (i + 0.5) / spots * 1.05;
+    const xx = Math.sin(marking * 2 + i * 2.1) * 0.13;
     ctx.beginPath();
     // Ogon have an uninterrupted metallic coat, not contrasting patches.
     if (variety === 'tidal') continue;
@@ -322,35 +325,24 @@ function koiPond(ctx: CanvasRenderingContext2D, s: AmbientScene) {
   }
   ctx.restore();
 
-  const tall = h > w;
-  const fishCount = tall ? 5 : 6;
-  for (let i = 0; i < fishCount; i++) {
-    const phase = i * TAU / fishCount;
-    // Tall ponds use long, staggered figure-eight swimming lanes. Wide
-    // ponds keep the original looping paths. Tangent sets the fish heading.
-    const position = (time: number) => {
-      const a = time * (0.13 + i * 0.008) + phase;
-      const b = time * (0.105 + i * 0.012) + phase;
-      return tall
-        ? { x: w * (0.5 + 0.28 * Math.sin(2 * a) + 0.07 * Math.sin(b)), y: h * (0.5 + 0.38 * Math.cos(b)) }
-        : { x: w * (0.5 + 0.33 * Math.sin(a) + 0.09 * Math.sin(time * 0.22 + i * 1.8)),
-            y: h * (0.5 + 0.33 * Math.cos(b) + 0.04 * Math.sin(time * 0.18 + i)) };
-    };
-    const { x, y } = position(t);
-    const next = position(t + 0.01);
-    const vx = next.x - x;
-    const vy = next.y - y;
-    // Wake rings stay subtle, so the koi remain the focal point.
+  // The real pond lives in a persistent simulator owned by this Canvas.
+  // Each fish steers towards its own changing goals and reacts to neighbours.
+  // No shared orbital equations, synchronized phases or pre-scripted loops.
+  const swimmers = s.pond?.sample(t, w, h) ?? [];
+  for (const fish of swimmers) {
+    // Wake rings form behind the fish, with stronger ripples while swimming.
+    const backX = fish.x - Math.cos(fish.heading) * fish.size * 0.7;
+    const backY = fish.y - Math.sin(fish.heading) * fish.size * 0.7;
+    const activity = Math.min(1, fish.speed / fish.baseSpeed);
     for (let ring = 0; ring < 2; ring++) {
-      const radius = ((t * 16 + ring * 28 + i * 11) % 80) + 8;
-      ctx.strokeStyle = rgba(p.bright, 0.095 * (1 - radius / 95));
-      ctx.lineWidth = 1.2;
+      const radius = ((t * 14 + ring * 40 + fish.rippleOffset) % 82) + 8;
+      ctx.strokeStyle = rgba(p.bright, 0.075 * activity * (1 - radius / 100));
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.ellipse(x, y, radius, radius * 0.47, 0, 0, TAU);
+      ctx.ellipse(backX, backY, radius, radius * 0.47, 0, 0, TAU);
       ctx.stroke();
     }
-    const size = Math.min(w, h) * ((tall ? 0.075 : 0.054) + hash(i + 40) * 0.02);
-    koiFish(ctx, x, y, Math.atan2(vy, vx), size, phase, s.palette, t);
+    koiFish(ctx, fish, s.palette);
   }
   // Drifted highlight trails along the surface.
   ctx.save();
