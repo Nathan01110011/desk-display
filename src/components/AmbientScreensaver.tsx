@@ -5,6 +5,7 @@ import type { AmbientOverlayMode, AmbientPalette, AmbientScreensaverType, Spotif
 import { ScreensaverMeetingReminders, type ScreensaverMeetings } from './ScreensaverNextMeeting';
 import { ScreensaverNowPlaying } from './ScreensaverNowPlaying';
 import { paintAmbient } from '@/lib/ambientEffects';
+import { KoiPondSimulation } from '@/lib/koiSimulation';
 
 export interface AmbientScreensaverProps {
   kind: AmbientScreensaverType;
@@ -33,6 +34,8 @@ export function AmbientCanvas({ kind, palette, preview = false, paused = false }
     let width = 1;
     let height = 1;
     let visible = true;
+    // Separate seed and state per canvas; koi never restart every paint frame.
+    const pond = kind === 'koi' ? new KoiPondSimulation(Math.floor(Math.random() * 4294967296)) : undefined;
 
     const resize = () => {
       // Pi Frame rotates the parent with CSS, so its visual bounding rectangle
@@ -48,7 +51,7 @@ export function AmbientCanvas({ kind, palette, preview = false, paused = false }
       canvas.width = Math.round(layoutWidth * ratio);
       canvas.height = Math.round(layoutHeight * ratio);
       ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-      paintAmbient(ctx, { kind, palette, width, height, time: performance.now() / 1000 * 0.55, frame });
+      paintAmbient(ctx, { kind, palette, width, height, time: performance.now() / 1000 * 0.55, frame, pond });
     };
 
     const draw = (timestamp: number) => {
@@ -56,7 +59,7 @@ export function AmbientCanvas({ kind, palette, preview = false, paused = false }
       animationFrame = window.requestAnimationFrame(draw);
       if (document.hidden || !visible || reducedMotion.matches || timestamp - previousTime < 1000 / (preview ? 10 : 30)) return;
       previousTime = timestamp;
-      paintAmbient(ctx, { kind, palette, width, height, time: timestamp / 1000 * 0.55, frame: frame++ });
+      paintAmbient(ctx, { kind, palette, width, height, time: timestamp / 1000 * 0.55, frame: frame++, pond });
     };
 
     const handleVisibility = () => {
