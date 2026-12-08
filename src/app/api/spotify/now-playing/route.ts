@@ -54,6 +54,12 @@ interface SpotifyErrorPayload {
 
 class SpotifyReauthorizationRequiredError extends Error {}
 
+class SpotifyRateLimitError extends Error {
+  constructor(message: string, readonly retryAfter: string | null) {
+    super(message);
+  }
+}
+
 async function fetchWithRetry(url: string, options: RequestInit, retries = 3, timeout = 15000) {
   let lastStatus: number | null = null;
 
@@ -123,6 +129,10 @@ async function getAccessToken(currentRefreshToken: string) {
       throw new SpotifyReauthorizationRequiredError(description);
     }
 
+    if (response.status === 429) {
+      throw new SpotifyRateLimitError(description, response.headers.get('retry-after'));
+    }
+
     throw new Error(`Spotify token refresh failed (HTTP ${response.status}: ${description})`);
   }
 
@@ -163,11 +173,15 @@ export async function GET() {
     if (!response.ok) {
       const diagnostic = describeSpotifyError(song, response.status);
       logger.error(`Spotify currently-playing failed: HTTP ${response.status} - ${diagnostic}`);
+      const retryAfter = response.headers.get('retry-after');
       return NextResponse.json({
         isPlaying: false,
         error: 'Spotify currently-playing request failed',
         diagnostic: `HTTP ${response.status}: ${diagnostic}`,
-      }, { status: response.status });
+      }, {
+        status: response.status,
+        headers: retryAfter ? { 'Retry-After': retryAfter } : undefined,
+      });
     }
 
     if (!song.item) {
@@ -216,6 +230,17 @@ export async function GET() {
         error: 'Spotify authorization expired',
         diagnostic,
       }, { status: 401 });
+    }
+
+    if (error instanceof SpotifyRateLimitError) {
+      return NextResponse.json({
+        isPlaying: false,
+        error: 'Spotify token refresh rate limited',
+        diagnostic,
+      }, {
+        status: 429,
+        headers: error.retryAfter ? { 'Retry-After': error.retryAfter } : undefined,
+      });
     }
 
     return NextResponse.json({
